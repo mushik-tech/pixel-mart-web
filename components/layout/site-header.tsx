@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { Menu, X } from "lucide-react"
 
 import { Logo } from "@/components/brand/logo"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -58,44 +59,48 @@ export function SiteHeader() {
           })}
         </nav>
 
-        <div className="hidden items-center gap-1.5 lg:flex">
-          <Link
-            href="/login"
-            className={cn(
-              buttonVariants({
-                variant: "ghost",
-                className: "h-10 rounded-full px-4 text-sm font-semibold",
-              })
-            )}
-          >
-            Log in
-          </Link>
-          <Link
-            href="/register"
-            className={cn(
-              buttonVariants({
-                className: "h-10 rounded-full px-5 text-sm font-semibold",
-              })
-            )}
-          >
-            Register
-          </Link>
-        </div>
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="hidden items-center gap-1.5 lg:flex">
+            <Link
+              href="/login"
+              className={cn(
+                buttonVariants({
+                  variant: "ghost",
+                  className: "h-10 rounded-full px-4 text-sm font-semibold",
+                })
+              )}
+            >
+              Log in
+            </Link>
+            <Link
+              href="/register"
+              className={cn(
+                buttonVariants({
+                  className: "h-10 rounded-full px-5 text-sm font-semibold",
+                })
+              )}
+            >
+              Register
+            </Link>
+          </div>
 
-        <button
-          type="button"
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="mobile-navigation"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-          className="grid size-10 place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary lg:hidden"
-        >
-          {mobileMenuOpen ? (
-            <X className="size-5" aria-hidden="true" />
-          ) : (
-            <Menu className="size-5" aria-hidden="true" />
-          )}
-        </button>
+          <ThemeToggle />
+
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
+            onClick={() => setMobileMenuOpen((open) => !open)}
+            className="grid size-10 place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
+          >
+            {mobileMenuOpen ? (
+              <X className="size-5" aria-hidden="true" />
+            ) : (
+              <Menu className="size-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {mobileMenuOpen ? (
