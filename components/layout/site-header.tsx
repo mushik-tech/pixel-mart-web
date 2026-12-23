@@ -3,11 +3,14 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
+import { LayoutDashboard, Menu, X } from "lucide-react"
 
+import { useAuth } from "@/components/auth/auth-provider"
+import { LogoutButton } from "@/components/auth/logout-button"
 import { Logo } from "@/components/brand/logo"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { buttonVariants } from "@/components/ui/button"
+import { dashboardPathForRole } from "@/lib/auth/roles"
 import { cn } from "@/lib/utils"
 
 const navItems = [
@@ -16,13 +19,31 @@ const navItems = [
   { href: "/become-a-seller", label: "Become a Seller" },
 ] as const
 
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+
+  if (parts.length === 0) {
+    return "P"
+  }
+
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("")
+}
+
 /**
- * Public header for the homepage phase. Guest actions are live; the
- * role-aware Dashboard/Logout state is added when Better Auth is wired in.
+ * Public header with role-aware navigation: guests see Log in / Register,
+ * authenticated users see their Dashboard link and Log out.
  */
 export function SiteHeader() {
   const pathname = usePathname()
+  const { user } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const dashboardHref = user ? dashboardPathForRole(user.role) : null
+  const dashboardActive = pathname.startsWith("/dashboard")
+  const initials = user ? getInitials(user.name) : ""
 
   function isActive(href: string) {
     if (href === "/") {
@@ -30,6 +51,10 @@ export function SiteHeader() {
     }
 
     return pathname.startsWith(href)
+  }
+
+  function closeMenu() {
+    setMobileMenuOpen(false)
   }
 
   return (
@@ -61,27 +86,58 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           <div className="hidden items-center gap-1.5 lg:flex">
-            <Link
-              href="/login"
-              className={cn(
-                buttonVariants({
-                  variant: "ghost",
-                  className: "h-10 rounded-full px-4 text-sm font-semibold",
-                })
-              )}
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              className={cn(
-                buttonVariants({
-                  className: "h-10 rounded-full px-5 text-sm font-semibold",
-                })
-              )}
-            >
-              Register
-            </Link>
+            {user && dashboardHref ? (
+              <>
+                <div className="mr-1 flex items-center gap-2 pl-1">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-violet/15 text-xs font-bold text-violet">
+                    {initials}
+                  </span>
+                  <span className="max-w-[9rem] truncate text-sm font-medium text-foreground">
+                    {user.name}
+                  </span>
+                </div>
+                <Link
+                  href={dashboardHref}
+                  aria-current={dashboardActive ? "page" : undefined}
+                  className={cn(
+                    buttonVariants({
+                      variant: dashboardActive ? "secondary" : "ghost",
+                      className:
+                        "h-10 rounded-full px-4 text-sm font-semibold",
+                    })
+                  )}
+                >
+                  <LayoutDashboard className="size-4" aria-hidden="true" />
+                  Dashboard
+                </Link>
+                <LogoutButton />
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className={cn(
+                    buttonVariants({
+                      variant: "ghost",
+                      className: "h-10 rounded-full px-4 text-sm font-semibold",
+                    })
+                  )}
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/register"
+                  className={cn(
+                    buttonVariants({
+                      className:
+                        "h-10 rounded-full px-5 text-sm font-semibold",
+                    })
+                  )}
+                >
+                  Register
+                </Link>
+              </>
+            )}
           </div>
 
           <ThemeToggle />
@@ -116,7 +172,7 @@ export function SiteHeader() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
+                  onClick={closeMenu}
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "rounded-2xl px-4 py-3 text-base font-medium transition-colors",
@@ -131,30 +187,68 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border/70 pt-4">
-            <Link
-              href="/login"
-              onClick={() => setMobileMenuOpen(false)}
-              className={cn(
-                buttonVariants({
-                  variant: "outline",
-                  className: "h-11 rounded-full font-semibold",
-                })
-              )}
-            >
-              Log in
-            </Link>
-            <Link
-              href="/register"
-              onClick={() => setMobileMenuOpen(false)}
-              className={cn(
-                buttonVariants({
-                  className: "h-11 rounded-full font-semibold",
-                })
-              )}
-            >
-              Register
-            </Link>
+          <div className="mt-4 border-t border-border/70 pt-4">
+            {user && dashboardHref ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 rounded-2xl bg-secondary/60 px-4 py-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet/15 text-xs font-bold text-violet">
+                    {initials}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-foreground">
+                      {user.name}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {user.email}
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <Link
+                    href={dashboardHref}
+                    onClick={closeMenu}
+                    className={cn(
+                      buttonVariants({
+                        className: "h-11 rounded-full font-semibold",
+                      })
+                    )}
+                  >
+                    <LayoutDashboard className="size-4" aria-hidden="true" />
+                    Dashboard
+                  </Link>
+                  <LogoutButton
+                    variant="outline"
+                    className="h-11 w-full rounded-full font-semibold"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <Link
+                  href="/login"
+                  onClick={closeMenu}
+                  className={cn(
+                    buttonVariants({
+                      variant: "outline",
+                      className: "h-11 rounded-full font-semibold",
+                    })
+                  )}
+                >
+                  Log in
+                </Link>
+                <Link
+                  href="/register"
+                  onClick={closeMenu}
+                  className={cn(
+                    buttonVariants({
+                      className: "h-11 rounded-full font-semibold",
+                    })
+                  )}
+                >
+                  Register
+                </Link>
+              </div>
+            )}
           </div>
         </div>
       ) : null}
