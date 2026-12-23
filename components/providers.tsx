@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { MotionProvider } from "@/components/motion/motion-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 
 interface ProvidersProps {
@@ -12,5 +13,9 @@ interface ProvidersProps {
  * toast or auth providers) belong here.
  */
 export function Providers({ children }: ProvidersProps) {
-  return <ThemeProvider>{children}</ThemeProvider>
+  return (
+    <ThemeProvider>
+      <MotionProvider>{children}</MotionProvider>
+    </ThemeProvider>
+  )
 }
