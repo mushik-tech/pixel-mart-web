@@ -1,21 +1,19 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { LogIn } from "lucide-react"
-import { type BaseSyntheticEvent } from "react"
+import { Loader2, LogIn } from "lucide-react"
+import { type BaseSyntheticEvent, useEffect, useState } from "react"
 import { type FieldErrors, useForm } from "react-hook-form"
 
 import { AuthCard } from "@/components/auth/auth-card"
+import { useAuth } from "@/components/auth/auth-provider"
 import { getFirstFormError } from "@/components/auth/form-utils"
 import { PasswordInput } from "@/components/auth/password-input"
 import { GoogleIcon } from "@/components/brand/google-icon"
 import { Button } from "@/components/ui/button"
-import {
-  CardContent,
-  CardFooter,
-  CardHeader,
-} from "@/components/ui/card"
+import { CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import {
   Field,
   FieldError,
@@ -25,13 +23,30 @@ import {
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
+import { authClient, getAuthProviders } from "@/lib/auth/client"
+import { getAuthErrorMessage } from "@/lib/auth/errors"
+import {
+  dashboardPathForRole,
+  normalizeRole,
+  safeNextPath,
+} from "@/lib/auth/roles"
 import { loginSchema, type LoginValues } from "@/lib/validations/auth"
 import type { LoginAuthInfo } from "@/types/auth"
 
 const inputClassName =
   "h-11 rounded-xl border-input bg-background/70 px-3.5 text-sm text-foreground placeholder:text-muted-foreground/75"
 
-export function LoginForm() {
+interface LoginFormProps {
+  /** Optional safe internal path to return to after login. */
+  nextPath?: string | null
+}
+
+export function LoginForm({ nextPath }: LoginFormProps) {
+  const router = useRouter()
+  const { refreshSession } = useAuth()
+  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null)
+  const [googlePending, setGooglePending] = useState(false)
+
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
@@ -39,6 +54,26 @@ export function LoginForm() {
   })
 
   const { errors } = form.formState
+
+  useEffect(() => {
+    let active = true
+
+    getAuthProviders()
+      .then((providers) => {
+        if (active) {
+          setGoogleEnabled(providers.google)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setGoogleEnabled(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   function handleInvalid(formErrors: FieldErrors<LoginValues>) {
     toast.add({
@@ -50,7 +85,10 @@ export function LoginForm() {
     })
   }
 
-  function handleSubmit(_values: LoginValues, event?: BaseSyntheticEvent) {
+  async function handleSubmit(
+    _values: LoginValues,
+    event?: BaseSyntheticEvent
+  ) {
     // `currentTarget` is cleared after the event finishes and validation is
     // async, so read the form from `target`, which stays attached.
     const formElement =
@@ -60,35 +98,95 @@ export function LoginForm() {
       return
     }
 
-    // Auth info is built straight from the form data, ready for the future
-    // Better Auth login request.
+    // Auth info is built straight from the form data.
     const authInfo = Object.fromEntries(
       new FormData(formElement)
     ) as unknown as LoginAuthInfo
 
+    const { data, error } = await authClient.signIn.email({
+      email: authInfo.email.trim(),
+      password: authInfo.password,
+      rememberMe: true,
+    })
+
+    if (error) {
+      toast.add({
+        type: "error",
+        title: "Unable to log in",
+        description: getAuthErrorMessage(error, "login"),
+      })
+      return
+    }
+
+    const role = normalizeRole(
+      (data?.user as { role?: unknown } | undefined)?.role
+    )
+
     toast.add({
       type: "success",
       title: "Welcome back!",
-      description: `Login details captured for ${authInfo.email}. Session sign-in will connect once Better Auth is wired to the server.`,
+      description: "You are logged in.",
     })
+
+    await refreshSession()
+    router.replace(safeNextPath(nextPath) ?? dashboardPathForRole(role))
+    router.refresh()
   }
 
-  function handleGoogle() {
-    toast.add({
-      type: "info",
-      title: "Google sign-in is not connected yet",
-      description:
-        "Google OAuth will be enabled through Better Auth in the server step.",
-    })
+  async function handleGoogle() {
+    setGooglePending(true)
+
+    try {
+      let enabled = googleEnabled
+
+      if (enabled === null) {
+        const providers = await getAuthProviders()
+        enabled = providers.google
+        setGoogleEnabled(enabled)
+      }
+
+      if (!enabled) {
+        toast.add({
+          type: "info",
+          title: "Google sign-in is unavailable",
+          description:
+            "Google sign-in has not been configured yet. Please use your email and password instead.",
+        })
+        return
+      }
+
+      const callbackPath = safeNextPath(nextPath) ?? "/dashboard"
+      const { error } = await authClient.signIn.social({
+        provider: "google",
+        callbackURL: `${window.location.origin}${callbackPath}`,
+        errorCallbackURL: `${window.location.origin}/login`,
+      })
+
+      if (error) {
+        toast.add({
+          type: "error",
+          title: "Google sign-in failed",
+          description: getAuthErrorMessage(error, "google"),
+        })
+      }
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Google sign-in failed",
+        description: getAuthErrorMessage(null, "google"),
+      })
+    } finally {
+      setGooglePending(false)
+    }
   }
 
   return (
     <AuthCard>
-      <CardHeader className="gap-1.5 px-6 pb-0 pt-6 sm:px-7 sm:pt-7">
-        <p className="text-[0.66rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+      <CardHeader className="gap-1.5 px-6 pt-6 pb-0 sm:px-7 sm:pt-7">
+        <p className="text-[0.66rem] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
           Buyer account
         </p>
-        <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-[-0.04em] text-foreground">
+        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.04em] text-foreground">
           Welcome back.
         </h1>
         <p className="text-sm leading-6 text-muted-foreground">
@@ -96,7 +194,7 @@ export function LoginForm() {
         </p>
       </CardHeader>
 
-      <CardContent className="px-6 pb-6 pt-5 sm:px-7 sm:pb-7">
+      <CardContent className="px-6 pt-5 pb-6 sm:px-7 sm:pb-7">
         <form
           noValidate
           aria-label="Log in to PixelMart"
@@ -139,11 +237,15 @@ export function LoginForm() {
 
           <Button
             type="submit"
-            disabled={form.formState.isSubmitting}
+            disabled={form.formState.isSubmitting || googlePending}
             className="mt-5 h-11 w-full rounded-full text-sm font-semibold"
           >
-            Log in
-            <LogIn className="size-4" aria-hidden="true" />
+            {form.formState.isSubmitting ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <LogIn className="size-4" aria-hidden="true" />
+            )}
+            {form.formState.isSubmitting ? "Logging in…" : "Log in"}
           </Button>
 
           <FieldSeparator className="my-5 text-xs text-muted-foreground">
@@ -154,9 +256,14 @@ export function LoginForm() {
             type="button"
             variant="outline"
             onClick={handleGoogle}
+            disabled={googlePending || form.formState.isSubmitting}
             className="h-11 w-full rounded-full bg-background text-sm font-semibold"
           >
-            <GoogleIcon />
+            {googlePending ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <GoogleIcon />
+            )}
             Continue with Google
           </Button>
         </form>
@@ -167,7 +274,7 @@ export function LoginForm() {
           New to PixelMart?{" "}
           <Link
             href="/register"
-            className="font-semibold text-foreground underline decoration-violet/60 underline-offset-4 transition-colors hover:text-violet focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="font-semibold text-foreground underline decoration-violet/60 underline-offset-4 transition-colors hover:text-violet focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           >
             Create an account
           </Link>

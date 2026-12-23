@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 
+import { AuthProvider } from "@/components/auth/auth-provider"
 import { MotionProvider } from "@/components/motion/motion-provider"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toast"
@@ -10,14 +11,16 @@ interface ProvidersProps {
 
 /**
  * Central place for application-wide client providers.
- * `next-themes` handles light/dark state and `Toaster` owns toast feedback
- * for auth forms and future operations.
+ * `next-themes` handles light/dark state, `AuthProvider` owns the Better Auth
+ * session, and `Toaster` owns toast feedback for auth and future operations.
  */
 export function Providers({ children }: ProvidersProps) {
   return (
     <ThemeProvider>
       <MotionProvider>
-        <Toaster>{children}</Toaster>
+        <Toaster>
+          <AuthProvider>{children}</AuthProvider>
+        </Toaster>
       </MotionProvider>
     </ThemeProvider>
   )

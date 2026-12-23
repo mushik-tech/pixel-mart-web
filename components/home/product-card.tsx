@@ -23,7 +23,7 @@ interface ProductCardProps {
 /**
  * Shared product card for Featured and Trending sections. Card fields mirror
  * FR-SITE-08/FR-SITE-10: thumbnail, name, category, price/discount, seller,
- * rating, and a View Details action.
+ * rating, and a View details action.
  */
 export function ProductCard({ product, rank }: ProductCardProps) {
   const shouldReduceMotion = useReducedMotion()
@@ -39,11 +39,11 @@ export function ProductCard({ product, rank }: ProductCardProps) {
       transition={{ duration: 0.25, ease: "easeOut" }}
       className="group h-full"
     >
-      <div className="flex h-full flex-col overflow-hidden rounded-[1.6rem] border border-border/80 bg-card shadow-[0_18px_40px_-34px_rgba(14,14,17,0.55)] transition-shadow duration-300 group-hover:shadow-[0_30px_55px_-32px_rgba(14,14,17,0.5)]">
+      <div className="flex h-full flex-col overflow-hidden rounded-[1.4rem] border border-border/80 bg-card shadow-[0_18px_40px_-34px_rgba(14,14,17,0.55)] transition-shadow duration-300 group-hover:shadow-[0_30px_55px_-32px_rgba(14,14,17,0.5)]">
         <Link
           href={productHref}
           aria-label={`View details for ${product.name}`}
-          className="relative block aspect-[4/3] overflow-hidden bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/60"
+          className="relative block aspect-[16/10] overflow-hidden bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/60"
         >
           <Image
             src={product.thumbnailUrl}
@@ -54,7 +54,7 @@ export function ProductCard({ product, rank }: ProductCardProps) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent opacity-75 transition-opacity duration-300 group-hover:opacity-95" />
 
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-ink shadow-sm backdrop-blur">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink shadow-sm backdrop-blur">
             {rank ? (
               <>
                 <span className="text-violet">#{rank}</span>
@@ -76,36 +76,36 @@ export function ProductCard({ product, rank }: ProductCardProps) {
           </span>
         </Link>
 
-        <div className="flex flex-1 flex-col p-5">
-          <p className="text-[0.66rem] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+        <div className="flex flex-1 flex-col p-4">
+          <p className="text-[0.64rem] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
             {product.category.name}
           </p>
 
           <Link
             href={productHref}
-            className="mt-2 block rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="mt-1.5 block rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <h3 className="line-clamp-2 min-h-[3.1rem] font-display text-[1.12rem] font-semibold leading-[1.3] tracking-[-0.025em] text-card-foreground">
+            <h3 className="line-clamp-2 min-h-[2.65rem] font-display text-[1.05rem] font-semibold leading-[1.25] tracking-[-0.025em] text-card-foreground">
               {product.name}
             </h3>
           </Link>
 
-          <div className="mt-3 flex items-center gap-2">
-            <span className="relative size-6 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
+          <div className="mt-2.5 flex items-center gap-2">
+            <span className="relative size-5 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
               <Image
                 src={product.seller.avatarUrl}
                 alt=""
                 fill
-                sizes="24px"
+                sizes="20px"
                 className="object-cover"
               />
             </span>
-            <span className="truncate text-[0.82rem] font-medium text-card-foreground/80">
+            <span className="truncate text-[0.78rem] font-medium text-card-foreground/80">
               {product.seller.storeName}
             </span>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.72rem] text-muted-foreground">
             <span className="inline-flex items-center gap-1 font-semibold text-card-foreground">
               <Star
                 className="size-3.5 fill-amber-400 text-amber-400"
@@ -121,36 +121,34 @@ export function ProductCard({ product, rank }: ProductCardProps) {
             <span>{formatSalesCount(product.salesCount)} sales</span>
           </div>
 
-          <div className="mt-auto pt-5">
-            <div className="border-t border-border/70 pt-4">
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span className="font-display text-[1.3rem] font-bold tracking-[-0.03em] text-card-foreground">
+          <div className="mt-auto pt-3.5">
+            <div className="flex items-center justify-between gap-2 border-t border-border/70 pt-3">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                <span className="font-display text-[1.15rem] font-bold tracking-[-0.03em] text-card-foreground">
                   {formatBDT(product.effectivePrice)}
                 </span>
                 {product.discountPrice !== null ? (
-                  <span className="text-xs text-muted-foreground line-through">
+                  <span className="text-[0.68rem] text-muted-foreground line-through">
                     {formatBDT(product.regularPrice)}
                   </span>
                 ) : null}
               </div>
-              <p className="mt-0.5 text-[0.68rem] text-muted-foreground">
-                One-time purchase
-              </p>
-            </div>
 
-            <Link
-              href={productHref}
-              className={cn(
-                buttonVariants({
-                  variant: "outline",
-                  className:
-                    "mt-4 h-10 w-full rounded-full border-border/90 text-[0.82rem] font-semibold text-foreground hover:border-foreground hover:bg-foreground hover:text-background",
-                })
-              )}
-            >
-              View Details
-              <ArrowUpRight className="size-3.5" aria-hidden="true" />
-            </Link>
+              <Link
+                href={productHref}
+                aria-label={`View details for ${product.name}`}
+                className={cn(
+                  buttonVariants({
+                    variant: "outline",
+                    className:
+                      "h-9 shrink-0 gap-1 rounded-full border-border/90 px-3 text-[0.72rem] font-semibold text-foreground hover:border-foreground hover:bg-foreground hover:text-background",
+                  })
+                )}
+              >
+                View details
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>
