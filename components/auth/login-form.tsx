@@ -2,13 +2,11 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, LogIn } from "lucide-react"
-import { type BaseSyntheticEvent, useEffect, useState } from "react"
+import { type BaseSyntheticEvent, useState } from "react"
 import { type FieldErrors, useForm } from "react-hook-form"
 
 import { AuthCard } from "@/components/auth/auth-card"
-import { useAuth } from "@/components/auth/auth-provider"
 import { getFirstFormError } from "@/components/auth/form-utils"
 import { PasswordInput } from "@/components/auth/password-input"
 import { GoogleIcon } from "@/components/brand/google-icon"
@@ -30,7 +28,11 @@ import {
   normalizeRole,
   safeNextPath,
 } from "@/lib/auth/roles"
-import { loginSchema, type LoginValues } from "@/lib/validations/auth"
+import {
+  validateEmail,
+  validateLoginPassword,
+  type LoginValues,
+} from "@/lib/validations/auth"
 import type { LoginAuthInfo } from "@/types/auth"
 
 const inputClassName =
@@ -43,37 +45,14 @@ interface LoginFormProps {
 
 export function LoginForm({ nextPath }: LoginFormProps) {
   const router = useRouter()
-  const { refreshSession } = useAuth()
-  const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null)
   const [googlePending, setGooglePending] = useState(false)
 
   const form = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
     mode: "onTouched",
   })
 
   const { errors } = form.formState
-
-  useEffect(() => {
-    let active = true
-
-    getAuthProviders()
-      .then((providers) => {
-        if (active) {
-          setGoogleEnabled(providers.google)
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setGoogleEnabled(false)
-        }
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
 
   function handleInvalid(formErrors: FieldErrors<LoginValues>) {
     toast.add({
@@ -128,7 +107,6 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       description: "You are logged in.",
     })
 
-    await refreshSession()
     router.replace(safeNextPath(nextPath) ?? dashboardPathForRole(role))
     router.refresh()
   }
@@ -137,15 +115,9 @@ export function LoginForm({ nextPath }: LoginFormProps) {
     setGooglePending(true)
 
     try {
-      let enabled = googleEnabled
+      const providers = await getAuthProviders()
 
-      if (enabled === null) {
-        const providers = await getAuthProviders()
-        enabled = providers.google
-        setGoogleEnabled(enabled)
-      }
-
-      if (!enabled) {
+      if (!providers.google) {
         toast.add({
           type: "info",
           title: "Google sign-in is unavailable",
@@ -210,7 +182,9 @@ export function LoginForm({ nextPath }: LoginFormProps) {
                 placeholder="you@example.com"
                 aria-invalid={Boolean(errors.email)}
                 className={inputClassName}
-                {...form.register("email")}
+                {...form.register("email", {
+                  validate: (value) => validateEmail(value) ?? true,
+                })}
               />
               <FieldError
                 errors={[errors.email]}
@@ -226,7 +200,9 @@ export function LoginForm({ nextPath }: LoginFormProps) {
                 placeholder="Enter your password"
                 aria-invalid={Boolean(errors.password)}
                 className={inputClassName}
-                {...form.register("password")}
+                {...form.register("password", {
+                  validate: (value) => validateLoginPassword(value) ?? true,
+                })}
               />
               <FieldError
                 errors={[errors.password]}

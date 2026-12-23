@@ -2,7 +2,6 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { zodResolver } from "@hookform/resolvers/zod"
 import { Loader2, UserPlus } from "lucide-react"
 import { type BaseSyntheticEvent } from "react"
 import { type FieldErrors, useForm } from "react-hook-form"
@@ -27,7 +26,13 @@ import { Input } from "@/components/ui/input"
 import { toast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth/client"
 import { getAuthErrorMessage } from "@/lib/auth/errors"
-import { registerSchema, type RegisterValues } from "@/lib/validations/auth"
+import {
+  validateEmail,
+  validateImageUrl,
+  validateName,
+  validatePassword,
+  type RegisterValues,
+} from "@/lib/validations/auth"
 import type { RegisterAuthInfo } from "@/types/auth"
 
 const inputClassName =
@@ -36,7 +41,6 @@ const inputClassName =
 export function RegisterForm() {
   const router = useRouter()
   const form = useForm<RegisterValues>({
-    resolver: zodResolver(registerSchema),
     defaultValues: { name: "", email: "", image: "", password: "" },
     mode: "onTouched",
   })
@@ -138,7 +142,9 @@ export function RegisterForm() {
                   placeholder="Ayesha Rahman"
                   aria-invalid={Boolean(errors.name)}
                   className={inputClassName}
-                  {...form.register("name")}
+                  {...form.register("name", {
+                    validate: (value) => validateName(value) ?? true,
+                  })}
                 />
                 <FieldError
                   errors={[errors.name]}
@@ -155,7 +161,9 @@ export function RegisterForm() {
                   placeholder="you@example.com"
                   aria-invalid={Boolean(errors.email)}
                   className={inputClassName}
-                  {...form.register("email")}
+                  {...form.register("email", {
+                    validate: (value) => validateEmail(value) ?? true,
+                  })}
                 />
                 <FieldError
                   errors={[errors.email]}
@@ -179,7 +187,9 @@ export function RegisterForm() {
                 placeholder="https://res.cloudinary.com/…/avatar.jpg"
                 aria-invalid={Boolean(errors.image)}
                 className={inputClassName}
-                {...form.register("image")}
+                {...form.register("image", {
+                  validate: (value) => validateImageUrl(value) ?? true,
+                })}
               />
               <FieldError
                 errors={[errors.image]}
@@ -195,7 +205,9 @@ export function RegisterForm() {
                 placeholder="Create a password"
                 aria-invalid={Boolean(errors.password)}
                 className={inputClassName}
-                {...form.register("password")}
+                {...form.register("password", {
+                  validate: (value) => validatePassword(value) ?? true,
+                })}
               />
               <FieldDescription className="text-xs leading-5">
                 6+ characters with at least one uppercase and one lowercase

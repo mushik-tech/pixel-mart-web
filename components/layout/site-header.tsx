@@ -5,12 +5,16 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LayoutDashboard, Menu, X } from "lucide-react"
 
-import { useAuth } from "@/components/auth/auth-provider"
 import { LogoutButton } from "@/components/auth/logout-button"
 import { Logo } from "@/components/brand/logo"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { buttonVariants } from "@/components/ui/button"
-import { dashboardPathForRole } from "@/lib/auth/roles"
+import { authClient } from "@/lib/auth/client"
+import {
+  dashboardPathForRole,
+  normalizeAccountStatus,
+  normalizeRole,
+} from "@/lib/auth/roles"
 import { cn } from "@/lib/utils"
 
 const navItems = [
@@ -38,8 +42,19 @@ function getInitials(name: string) {
  */
 export function SiteHeader() {
   const pathname = usePathname()
-  const { user } = useAuth()
+  const { data: session } = authClient.useSession()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  const isActiveAccount =
+    session?.user &&
+    normalizeAccountStatus(session.user.accountStatus) === "active"
+  const user = isActiveAccount
+    ? {
+        name: session.user.name,
+        email: session.user.email,
+        role: normalizeRole(session.user.role),
+      }
+    : null
 
   const dashboardHref = user ? dashboardPathForRole(user.role) : null
   const dashboardActive = pathname.startsWith("/dashboard")
