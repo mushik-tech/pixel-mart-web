@@ -1,10 +1,12 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Loader2, LogOut } from "lucide-react"
 
-import { useAuth } from "@/components/auth/auth-provider"
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast"
+import { authClient } from "@/lib/auth/client"
 import { cn } from "@/lib/utils"
 
 interface LogoutButtonProps {
@@ -17,13 +19,38 @@ export function LogoutButton({
   className,
   variant = "ghost",
 }: LogoutButtonProps) {
-  const { signOut } = useAuth()
+  const router = useRouter()
   const [pending, setPending] = useState(false)
 
   async function handleLogout() {
     setPending(true)
+
     try {
-      await signOut()
+      const { error } = await authClient.signOut()
+
+      if (error) {
+        toast.add({
+          type: "error",
+          title: "Could not log out",
+          description: error.message ?? "Please try again.",
+        })
+        return
+      }
+
+      toast.add({
+        type: "success",
+        title: "Logged out",
+        description: "You have been signed out of PixelMart.",
+      })
+      router.replace("/")
+      router.refresh()
+    } catch {
+      toast.add({
+        type: "error",
+        title: "Could not log out",
+        description:
+          "Unable to reach the PixelMart server. Please try again.",
+      })
     } finally {
       setPending(false)
     }

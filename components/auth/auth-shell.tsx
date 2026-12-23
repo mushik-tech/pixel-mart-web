@@ -110,7 +110,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
       >
         <div className="absolute -top-24 right-[6%] size-80 rounded-full bg-violet/10 blur-3xl" />
         <div className="absolute -bottom-28 left-[2%] size-72 rounded-full bg-brand/25 blur-3xl dark:bg-brand/10" />
-        <div className="dot-grid-ink absolute inset-0 opacity-45 [mask-image:radial-gradient(ellipse_at_center,black,transparent_72%)] dark:opacity-20" />
+        <div className="dot-grid-ink absolute inset-0 opacity-45 mask-[radial-gradient(ellipse_at_center,black,transparent_72%)] dark:opacity-20" />
       </div>
 
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14 xl:gap-20">
@@ -124,7 +124,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
               {copy.eyebrow}
             </div>
 
-            <p className="mt-5 font-display text-4xl font-semibold leading-[0.98] tracking-[-0.05em] text-foreground text-balance xl:text-[3.4rem]">
+            <p className="mt-5 font-display text-4xl font-semibold leading-[0.98] tracking-tighter text-foreground text-balance xl:text-[3.4rem]">
               {copy.heading}
             </p>
 
@@ -136,7 +136,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
               {copy.features.map((feature) => (
                 <li key={feature.title} className="flex items-start gap-3.5">
                   <span className="grid size-10 shrink-0 place-items-center rounded-2xl border border-border bg-card text-violet shadow-[0_10px_24px_-18px_rgba(14,14,17,0.55)]">
-                    <feature.icon className="size-[18px]" aria-hidden="true" />
+                    <feature.icon className="size-4.5" aria-hidden="true" />
                   </span>
                   <div>
                     <p className="text-sm font-semibold text-foreground">
@@ -166,7 +166,7 @@ export function AuthShell({ variant, children }: AuthShellProps) {
         <Reveal
           delay={0.08}
           y={18}
-          className="mx-auto w-full max-w-[30rem] lg:mx-0 lg:justify-self-end"
+          className="mx-auto w-full max-w-120 lg:mx-0 lg:justify-self-end"
         >
           {children}
         </Reveal>

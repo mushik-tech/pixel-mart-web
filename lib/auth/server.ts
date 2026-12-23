@@ -2,7 +2,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { env } from "@/config/env"
-import { dashboardPathForRole, normalizeRole } from "@/lib/auth/roles"
+import { dashboardPathForRole } from "@/lib/auth/roles"
 import type { ApiSuccessResponse } from "@/types/api"
 import type { AuthUser, UserRole } from "@/types/auth"
 
@@ -12,8 +12,7 @@ import type { AuthUser, UserRole } from "@/types/auth"
  * visitor is a guest, the session expired, or the API is unreachable.
  */
 export async function getServerCurrentUser(): Promise<AuthUser | null> {
-  const cookieStore = await cookies()
-  const cookieHeader = cookieStore.toString()
+  const cookieHeader = (await cookies()).toString()
 
   if (!cookieHeader) {
     return null
@@ -36,23 +35,13 @@ export async function getServerCurrentUser(): Promise<AuthUser | null> {
       user: AuthUser
     }>
 
-    if (!body.success || !body.data?.user) {
-      return null
-    }
-
-    const user = body.data.user
-
-    if (user.accountStatus !== "active") {
-      return null
-    }
-
-    return { ...user, role: normalizeRole(user.role) }
+    return body.data.user
   } catch {
     return null
   }
 }
 
-/** Protects a dashboard layout and keeps each role on its own dashboard. */
+/** Protects a dashboard page and keeps each role on its own dashboard. */
 export async function requireServerRole(role: UserRole): Promise<AuthUser> {
   const user = await getServerCurrentUser()
 
