@@ -1,10 +1,10 @@
 /**
- * Plain TypeScript validation for the Add Product form.
+ * Plain TypeScript validation for product create and update forms.
  *
- * No validation library is used. Each helper returns a user-facing message or
- * null so the form can render field errors and show a toast summary.
+ * No validation library is used. Each helper returns user-facing messages so
+ * the form can render field errors and show a toast summary.
  */
-import type { ProductFileType } from "@/types/products"
+import type { Product, ProductFileType } from "@/types/products"
 
 export const ALLOWED_IMAGE_MIME_TYPES = [
   "image/jpeg",
@@ -69,6 +69,14 @@ export function getProductFileTypeForFilename(
   )
 }
 
+export function formatPoishaForInput(poisha: number): string {
+  const taka = Math.floor(poisha / 100)
+  const paisa = poisha % 100
+  return paisa === 0
+    ? String(taka)
+    : `${taka}.${String(paisa).padStart(2, "0")}`
+}
+
 function parseTakaToPoisha(value: string): number | null {
   const trimmed = value.trim()
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) {
@@ -129,10 +137,7 @@ export function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-export function validateProductForm(
-  values: ProductFormValues,
-  files: ProductFormFiles
-): ProductFormErrors {
+function validateBaseFields(values: ProductFormValues): ProductFormErrors {
   const errors: ProductFormErrors = {}
 
   const name = values.name.trim()
@@ -202,19 +207,19 @@ export function validateProductForm(
     errors.fileType = "Select the product file type."
   }
 
-  if (!files.thumbnail) {
-    errors.thumbnail = "Thumbnail image is required."
-  } else {
-    const thumbnailError = validateImageFile(files.thumbnail, "Thumbnail image")
-    if (thumbnailError) errors.thumbnail = thumbnailError
-  }
+  return errors
+}
 
-  if (files.previewImages.length === 0) {
+function validatePreviewImages(
+  previewImages: File[],
+  errors: ProductFormErrors
+): void {
+  if (previewImages.length === 0) {
     errors.previewImages = "At least one preview image is required."
-  } else if (files.previewImages.length > MAX_PREVIEW_IMAGES) {
+  } else if (previewImages.length > MAX_PREVIEW_IMAGES) {
     errors.previewImages = `Upload at most ${MAX_PREVIEW_IMAGES} preview images.`
   } else {
-    for (const [index, file] of files.previewImages.entries()) {
+    for (const [index, file] of previewImages.entries()) {
       const previewError = validateImageFile(file, `Preview image ${index + 1}`)
       if (previewError) {
         errors.previewImages = previewError
@@ -222,31 +227,92 @@ export function validateProductForm(
       }
     }
   }
+}
+
+function validateSelectedProductFile(
+  productFile: File,
+  fileType: ProductFileType | "",
+  errors: ProductFormErrors
+): void {
+  const extension = getFileExtension(productFile.name)
+  const allowedOption = PRODUCT_FILE_TYPE_OPTIONS.find((option) =>
+    option.extensions.includes(extension)
+  )
+
+  if (!allowedOption) {
+    errors.productFile = "Upload a ZIP, PDF, PSD, FIG, MP4, MP3, or EPUB file."
+  } else if (productFile.size <= 0) {
+    errors.productFile = "Digital product file cannot be empty."
+  } else if (productFile.size > MAX_PRODUCT_FILE_SIZE_BYTES) {
+    errors.productFile = "Digital product file must be 100 MB or smaller."
+  } else if (!fileType) {
+    // Missing file type is reported on the file type field.
+  } else if (fileType !== allowedOption.value) {
+    const selectedOption = PRODUCT_FILE_TYPE_OPTIONS.find(
+      (option) => option.value === fileType
+    )
+    errors.productFile = `Choose a ${selectedOption?.label ?? fileType} file to match the selected file type.`
+  }
+}
+
+export function validateProductForm(
+  values: ProductFormValues,
+  files: ProductFormFiles
+): ProductFormErrors {
+  const errors = validateBaseFields(values)
+
+  if (!files.thumbnail) {
+    errors.thumbnail = "Thumbnail image is required."
+  } else {
+    const thumbnailError = validateImageFile(files.thumbnail, "Thumbnail image")
+    if (thumbnailError) errors.thumbnail = thumbnailError
+  }
+
+  validatePreviewImages(files.previewImages, errors)
 
   if (!files.productFile) {
     errors.productFile = "Digital product file is required."
   } else {
-    const productFile = files.productFile
-    const extension = getFileExtension(productFile.name)
-    const allowedOption = PRODUCT_FILE_TYPE_OPTIONS.find((option) =>
-      option.extensions.includes(extension)
-    )
+    validateSelectedProductFile(files.productFile, values.fileType, errors)
+  }
 
-    if (!allowedOption) {
-      errors.productFile =
-        "Upload a ZIP, PDF, PSD, FIG, MP4, MP3, or EPUB file."
-    } else if (productFile.size <= 0) {
-      errors.productFile = "Digital product file cannot be empty."
-    } else if (productFile.size > MAX_PRODUCT_FILE_SIZE_BYTES) {
-      errors.productFile = "Digital product file must be 100 MB or smaller."
-    } else if (!values.fileType) {
-      // Missing file type is reported on the file type field.
-    } else if (values.fileType !== allowedOption.value) {
-      const selectedOption = PRODUCT_FILE_TYPE_OPTIONS.find(
-        (option) => option.value === values.fileType
-      )
-      errors.productFile = `Choose a ${selectedOption?.label ?? values.fileType} file to match the selected file type.`
+  return errors
+}
+
+export function validateProductUpdateForm(
+  values: ProductFormValues,
+  files: ProductFormFiles,
+  product: Product
+): ProductFormErrors {
+  const errors = validateBaseFields(values)
+
+  if (files.thumbnail) {
+    const thumbnailError = validateImageFile(files.thumbnail, "Thumbnail image")
+    if (thumbnailError) errors.thumbnail = thumbnailError
+  }
+
+  if (files.previewImages.length > 0) {
+    if (files.previewImages.length > MAX_PREVIEW_IMAGES) {
+      errors.previewImages = `Upload at most ${MAX_PREVIEW_IMAGES} preview images.`
+    } else {
+      for (const [index, file] of files.previewImages.entries()) {
+        const previewError = validateImageFile(
+          file,
+          `Preview image ${index + 1}`
+        )
+        if (previewError) {
+          errors.previewImages = previewError
+          break
+        }
+      }
     }
+  }
+
+  if (files.productFile) {
+    validateSelectedProductFile(files.productFile, values.fileType, errors)
+  } else if (values.fileType && values.fileType !== product.fileType) {
+    errors.productFile =
+      "Upload a new digital product file matching the selected file type."
   }
 
   return errors
