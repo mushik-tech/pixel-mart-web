@@ -1,11 +1,5 @@
-import { DashboardPlaceholder } from "@/components/dashboard/dashboard-placeholder"
+import { SellerProductsTable } from "@/components/dashboard/seller-products-table"
 
 export default function SellerProductsPage() {
-  return (
-    <DashboardPlaceholder
-      eyebrow="Seller dashboard"
-      title="My Products"
-      description="View, update, and manage your product listings."
-    />
-  )
+  return <SellerProductsTable />
 }

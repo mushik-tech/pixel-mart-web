@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import {
   Clock3,
   FileArchive,
@@ -33,13 +34,16 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import { env } from "@/config/env"
 import { apiFetch } from "@/lib/api/client"
 import { cn } from "@/lib/utils"
 import {
   PRODUCT_FILE_TYPE_OPTIONS,
   formatFileSize,
+  formatPoishaForInput,
   getProductFileTypeForFilename,
   validateProductForm,
+  validateProductUpdateForm,
   type ProductFormErrors,
   type ProductFormField,
   type ProductFormFiles,
@@ -47,6 +51,7 @@ import {
 } from "@/lib/validations/product"
 import type {
   CategoryListResponse,
+  Product,
   ProductFileType,
   ProductResponse,
 } from "@/types/products"
@@ -77,14 +82,41 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error && error.message ? error.message : fallback
 }
 
+function getProductImageUrl(url: string) {
+  return url.startsWith("http") ? url : `${env.apiBaseUrl}${url}`
+}
+
+function getEditFormValues(product: Product): ProductFormValues {
+  return {
+    name: product.name,
+    categoryId: product.categoryId,
+    shortDescription: product.shortDescription,
+    fullDescription: product.fullDescription,
+    regularPrice: formatPoishaForInput(product.regularPrice),
+    discountPrice:
+      product.discountPrice === null
+        ? ""
+        : formatPoishaForInput(product.discountPrice),
+    tags: product.tags.join(", "),
+    fileType: product.fileType,
+  }
+}
+
 export function AddProductForm() {
+  return <ProductForm />
+}
+
+export function ProductForm({ product }: { product?: Product }) {
+  const router = useRouter()
   const formRef = useRef<HTMLFormElement>(null)
   const [categories, setCategories] = useState<
     { value: string; label: string; description: string | null }[]
   >([])
   const [categoriesLoading, setCategoriesLoading] = useState(true)
   const [categoriesError, setCategoriesError] = useState<string | null>(null)
-  const [values, setValues] = useState<ProductFormValues>(initialValues)
+  const [values, setValues] = useState<ProductFormValues>(() =>
+    product ? getEditFormValues(product) : initialValues
+  )
   const [files, setFiles] = useState<ProductFormFiles>(initialFiles)
   const [errors, setErrors] = useState<ProductFormErrors>({})
   const [submitting, setSubmitting] = useState(false)
@@ -162,7 +194,7 @@ export function AddProductForm() {
   }
 
   function resetForm() {
-    setValues(initialValues)
+    setValues(product ? getEditFormValues(product) : initialValues)
     setFiles(initialFiles)
     setErrors({})
     formRef.current?.reset()
@@ -172,7 +204,18 @@ export function AddProductForm() {
     event.preventDefault()
     if (submitting) return
 
-    const validationErrors = validateProductForm(values, files)
+    const validationErrors = product
+      ? validateProductUpdateForm(values, files, product)
+      : validateProductForm(values, files)
+
+    if (
+      !categoriesLoading &&
+      categories.length > 0 &&
+      !categories.some((category) => category.value === values.categoryId)
+    ) {
+      validationErrors.categoryId = "Select an active category."
+    }
+
     setErrors(validationErrors)
 
     const firstError = Object.values(validationErrors)[0]
@@ -186,7 +229,8 @@ export function AddProductForm() {
     }
 
     const { thumbnail, previewImages, productFile } = files
-    if (!thumbnail || !productFile || !values.fileType) return
+    const declaredFileSize = productFile?.size ?? product?.fileSizeBytes
+    if (!values.fileType || !declaredFileSize) return
 
     const formData = new FormData()
     formData.append("name", values.name.trim())
@@ -197,15 +241,37 @@ export function AddProductForm() {
     formData.append("discountPrice", values.discountPrice.trim())
     formData.append("tags", values.tags)
     formData.append("fileType", values.fileType)
-    formData.append("fileSize", String(productFile.size))
-    formData.append("thumbnail", thumbnail)
+    formData.append("fileSize", String(declaredFileSize))
+    if (thumbnail) {
+      formData.append("thumbnail", thumbnail)
+    }
     for (const previewImage of previewImages) {
       formData.append("previewImages", previewImage)
     }
-    formData.append("productFile", productFile)
+    if (productFile) {
+      formData.append("productFile", productFile)
+    }
 
     setSubmitting(true)
     try {
+      if (product) {
+        const response = await apiFetch<{
+          success: true
+          data: ProductResponse
+        }>(`/api/products/${product.id}`, {
+          method: "PATCH",
+          body: formData,
+        })
+
+        toast.add({
+          type: "success",
+          title: "Product updated for review",
+          description: `${response.data.product.name} is now Pending Admin review.`,
+        })
+        router.push("/dashboard/seller/products")
+        return
+      }
+
       const response = await apiFetch<{
         success: true
         data: ProductResponse
@@ -223,7 +289,9 @@ export function AddProductForm() {
     } catch (error) {
       toast.add({
         type: "error",
-        title: "Unable to submit product",
+        title: product
+          ? "Unable to update product"
+          : "Unable to submit product",
         description: getErrorMessage(error, "Please try again."),
       })
     } finally {
@@ -242,16 +310,21 @@ export function AddProductForm() {
             id="add-product-title"
             className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl"
           >
-            Add product
+            {product ? "Update product" : "Add product"}
           </h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Publish a new digital product to your storefront. Complete every
-            required field and upload the files buyers will receive.
+            {product
+              ? "Update your listing details, images, or digital deliverable. Saving changes sends this product back to Pending for Admin review."
+              : "Publish a new digital product to your storefront. Complete every required field and upload the files buyers will receive."}
           </p>
         </div>
         <span className="inline-flex w-fit items-center gap-2 rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-200">
           <Clock3 className="size-4" aria-hidden="true" />
-          New products start Pending
+          {product
+            ? product.status === "archived"
+              ? "Relisting returns to Pending"
+              : "Updates return to Pending"
+            : "New products start Pending"}
         </span>
       </div>
 
@@ -261,16 +334,16 @@ export function AddProductForm() {
           aria-hidden="true"
         />
         <p>
-          Your listing stays private and unavailable to buyers until an Admin
-          approves it. Product files are stored privately and only the storage
-          identifier is saved in the database.
+          {product
+            ? "Saving changes returns this listing to Pending and hides it from public discovery and purchase until an Admin re-approves it. Any previous approved version remains stored for existing buyers."
+            : "Your listing stays private and unavailable to buyers until an Admin approves it. Product files are stored privately and only the storage identifier is saved in the database."}
         </p>
       </div>
 
       <form
         ref={formRef}
         noValidate
-        aria-label="Add product"
+        aria-label={product ? "Update product" : "Add product"}
         onSubmit={(event) => void handleSubmit(event)}
       >
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -375,6 +448,11 @@ export function AddProductForm() {
                     ) : categories.length === 0 ? (
                       <FieldDescription className="text-xs leading-5">
                         No active categories are available right now.
+                      </FieldDescription>
+                    ) : !selectedCategory && product?.categoryName ? (
+                      <FieldDescription className="text-xs leading-5 text-destructive">
+                        {product.categoryName} is inactive. Select an active
+                        category before saving.
                       </FieldDescription>
                     ) : selectedCategory?.description ? (
                       <FieldDescription className="text-xs leading-5">
@@ -514,8 +592,27 @@ export function AddProductForm() {
               <FieldGroup className="gap-5">
                 <Field data-invalid={Boolean(errors.thumbnail)}>
                   <FieldLabel htmlFor="product-thumbnail">
-                    Thumbnail image <span aria-hidden="true">*</span>
+                    {product
+                      ? "Replace thumbnail (optional)"
+                      : "Thumbnail image "}
+                    {product ? null : <span aria-hidden="true">*</span>}
                   </FieldLabel>
+                  {product && !files.thumbnail ? (
+                    <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-secondary/30 p-3">
+                      <div
+                        role="img"
+                        aria-label={`Current thumbnail for ${product.name}`}
+                        className="h-16 w-24 shrink-0 rounded-lg bg-cover bg-center"
+                        style={{
+                          backgroundImage: `url(${getProductImageUrl(product.thumbnailUrl)})`,
+                        }}
+                      />
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        Current thumbnail is kept unless you choose a
+                        replacement.
+                      </p>
+                    </div>
+                  ) : null}
                   <Input
                     id="product-thumbnail"
                     type="file"
@@ -531,7 +628,9 @@ export function AddProductForm() {
                     <ImageIcon className="size-3.5" aria-hidden="true" />
                     {files.thumbnail
                       ? `${files.thumbnail.name} (${formatFileSize(files.thumbnail.size)})`
-                      : "Used as the main product card image."}
+                      : product
+                        ? "Select a new JPG, PNG, or WebP image up to 5 MB."
+                        : "Used as the main product card image."}
                   </FieldDescription>
                   <FieldError
                     errors={[{ message: errors.thumbnail }]}
@@ -541,8 +640,34 @@ export function AddProductForm() {
 
                 <Field data-invalid={Boolean(errors.previewImages)}>
                   <FieldLabel htmlFor="product-preview-images">
-                    Preview images <span aria-hidden="true">*</span>
+                    {product
+                      ? "Replace preview images (optional)"
+                      : "Preview images "}
+                    {product ? null : <span aria-hidden="true">*</span>}
                   </FieldLabel>
+                  {product &&
+                  product.previewImageUrls.length > 0 &&
+                  files.previewImages.length === 0 ? (
+                    <div className="space-y-2 rounded-xl border border-border/70 bg-secondary/30 p-3">
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        Current preview images are kept unless you choose
+                        replacements.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                        {product.previewImageUrls.map((url, index) => (
+                          <div
+                            key={url}
+                            role="img"
+                            aria-label={`Current preview image ${index + 1} for ${product.name}`}
+                            className="aspect-[4/3] rounded-lg bg-cover bg-center"
+                            style={{
+                              backgroundImage: `url(${getProductImageUrl(url)})`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
                   <Input
                     id="product-preview-images"
                     type="file"
@@ -559,7 +684,9 @@ export function AddProductForm() {
                     className={fileInputClassName}
                   />
                   <FieldDescription className="text-xs leading-5">
-                    Upload up to 5 images that show the product in use.
+                    {product
+                      ? "Select up to 5 JPG, PNG, or WebP images to replace the current preview gallery."
+                      : "Upload up to 5 images that show the product in use."}
                   </FieldDescription>
                   {files.previewImages.length > 0 ? (
                     <ul className="grid gap-1.5 rounded-xl bg-secondary/50 p-3 text-xs text-muted-foreground">
@@ -586,7 +713,10 @@ export function AddProductForm() {
 
                 <Field data-invalid={Boolean(errors.productFile)}>
                   <FieldLabel htmlFor="product-file">
-                    Digital product file <span aria-hidden="true">*</span>
+                    {product
+                      ? "Replace digital product file (optional)"
+                      : "Digital product file "}
+                    {product ? null : <span aria-hidden="true">*</span>}
                   </FieldLabel>
                   <Input
                     id="product-file"
@@ -609,6 +739,17 @@ export function AddProductForm() {
                         {files.productFile.name} (
                         {formatFileSize(files.productFile.size)}). Stored
                         privately until purchase.
+                      </>
+                    ) : product ? (
+                      <>
+                        <FileCheck2
+                          className="size-3.5 text-emerald-600 dark:text-emerald-400"
+                          aria-hidden="true"
+                        />
+                        {product.fileName ?? "Current product file"} (
+                        {formatFileSize(product.fileSizeBytes)}). Kept unless
+                        you upload a replacement matching the selected file
+                        type.
                       </>
                     ) : (
                       <>
@@ -762,13 +903,17 @@ export function AddProductForm() {
                     value={
                       files.productFile
                         ? formatFileSize(files.productFile.size)
-                        : ""
+                        : product
+                          ? formatFileSize(product.fileSizeBytes)
+                          : ""
                     }
                     placeholder="Select a product file"
                     className="h-11 rounded-xl border-input bg-secondary/40 px-3.5 text-sm"
                   />
                   <FieldDescription className="text-xs leading-5">
-                    Calculated from the digital product file you select.
+                    {product
+                      ? "Based on the selected replacement or kept product file."
+                      : "Calculated from the digital product file you select."}
                   </FieldDescription>
                 </Field>
 
@@ -778,7 +923,7 @@ export function AddProductForm() {
                     <dd>
                       <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:text-amber-200">
                         <Clock3 className="size-3.5" aria-hidden="true" />
-                        Pending
+                        {product ? "Pending after save" : "Pending"}
                       </span>
                     </dd>
                   </div>
@@ -791,13 +936,17 @@ export function AddProductForm() {
                   <div className="flex items-center justify-between gap-4">
                     <dt className="text-muted-foreground">Category</dt>
                     <dd className="max-w-44 truncate text-right font-medium text-foreground">
-                      {selectedCategory?.label ?? "Not selected"}
+                      {selectedCategory?.label ??
+                        product?.categoryName ??
+                        "Not selected"}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-4">
                     <dt className="text-muted-foreground">Preview images</dt>
                     <dd className="font-medium text-foreground">
-                      {files.previewImages.length}
+                      {files.previewImages.length ||
+                        product?.previewImageUrls.length ||
+                        0}
                     </dd>
                   </div>
                 </dl>
@@ -817,7 +966,13 @@ export function AddProductForm() {
                     ) : (
                       <Send className="size-4" aria-hidden="true" />
                     )}
-                    {submitting ? "Submitting..." : "Submit for review"}
+                    {submitting
+                      ? product
+                        ? "Saving..."
+                        : "Submitting..."
+                      : product
+                        ? "Save and submit for review"
+                        : "Submit for review"}
                   </Button>
                   <Button
                     type="button"
@@ -828,7 +983,7 @@ export function AddProductForm() {
                     className="h-10 w-full rounded-full text-sm font-semibold text-muted-foreground"
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
-                    Clear form
+                    {product ? "Reset changes" : "Clear form"}
                   </Button>
                 </div>
               </FieldGroup>
@@ -840,11 +995,27 @@ export function AddProductForm() {
                 What happens next?
               </p>
               <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-5">
-                <li>Your product is saved with Pending status.</li>
-                <li>An Admin reviews the listing and files.</li>
-                <li>
-                  Approved, active products become visible and purchasable.
-                </li>
+                {product ? (
+                  <>
+                    <li>
+                      Your changes are saved with Pending status and the listing
+                      is hidden from public discovery.
+                    </li>
+                    <li>An Admin reviews the updated listing and files.</li>
+                    <li>
+                      If approved, the updated version becomes publicly visible
+                      and purchasable.
+                    </li>
+                  </>
+                ) : (
+                  <>
+                    <li>Your product is saved with Pending status.</li>
+                    <li>An Admin reviews the listing and files.</li>
+                    <li>
+                      Approved, active products become visible and purchasable.
+                    </li>
+                  </>
+                )}
               </ol>
             </div>
           </aside>
