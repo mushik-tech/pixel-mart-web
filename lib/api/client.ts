@@ -70,8 +70,9 @@ export async function apiFetch<T>(
   const requestHeaders = new Headers(headers)
   requestHeaders.set("Accept", "application/json")
 
-  const hasJsonBody = body !== undefined
-  if (hasJsonBody && !requestHeaders.has("Content-Type")) {
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData
+  const hasBody = body !== undefined
+  if (hasBody && !isFormData && !requestHeaders.has("Content-Type")) {
     requestHeaders.set("Content-Type", "application/json")
   }
 
@@ -80,7 +81,7 @@ export async function apiFetch<T>(
     response = await fetch(buildUrl(path), {
       ...requestInit,
       headers: requestHeaders,
-      body: hasJsonBody ? JSON.stringify(body) : undefined,
+      body: hasBody ? (isFormData ? body : JSON.stringify(body)) : undefined,
       credentials: requestInit.credentials ?? "include",
     })
   } catch (error) {
