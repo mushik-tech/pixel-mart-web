@@ -163,7 +163,7 @@ export function DashboardShell({ user, role, children }: DashboardShellProps) {
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-        <div className="flex h-[72px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+        <div className="flex h-18 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"

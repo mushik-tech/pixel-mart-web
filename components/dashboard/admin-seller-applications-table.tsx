@@ -362,7 +362,7 @@ export function AdminSellerApplicationsTable() {
           </div>
         ) : (
           <>
-            <Table className="min-w-[920px] text-left">
+            <Table className="min-w-230 text-left">
               <TableHeader className="bg-secondary/45 text-xs tracking-wide text-muted-foreground uppercase">
                 <TableRow>
                   <TableHead scope="col" className="px-5 py-3 font-semibold">
@@ -637,7 +637,7 @@ export function AdminSellerApplicationsTable() {
 
       {rejectTarget ? (
         <div
-          className="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-foreground/30 p-4"
+          className="fixed inset-0 z-60 grid place-items-center overflow-y-auto bg-foreground/30 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget && !busy) {
               setRejectTarget(null)
@@ -777,7 +777,7 @@ function Detail({ label, value }: { label: string; value: string }) {
       <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
-      <dd className="mt-1 text-sm font-medium break-words whitespace-pre-line text-foreground">
+      <dd className="mt-1 text-sm font-medium  wrap-break-word whitespace-pre-line text-foreground">
         {value}
       </dd>
     </div>

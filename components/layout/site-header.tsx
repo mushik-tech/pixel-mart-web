@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { LayoutDashboard, Menu, X } from "lucide-react"
+import { LayoutDashboard, Menu, ShoppingCart, X } from "lucide-react"
 
 import { LogoutButton } from "@/components/auth/logout-button"
 import { Logo } from "@/components/brand/logo"
@@ -58,6 +58,12 @@ export function SiteHeader() {
 
   const dashboardHref = user ? dashboardPathForRole(user.role) : null
   const dashboardActive = pathname.startsWith("/dashboard")
+  const cartHref = user && (user.role === "buyer" || user.role === "seller") ? "/cart" : null
+  const cartActive =
+    pathname === "/cart" ||
+    pathname.startsWith("/cart/") ||
+    pathname === "/checkout" ||
+    pathname.startsWith("/checkout/")
   const initials = user ? getInitials(user.name) : ""
 
   function isActive(href: string) {
@@ -111,6 +117,22 @@ export function SiteHeader() {
                     {user.name}
                   </span>
                 </div>
+                {cartHref ? (
+                  <Link
+                    href={cartHref}
+                    aria-label="Cart"
+                    title="Cart"
+                    aria-current={cartActive ? "page" : undefined}
+                    className={cn(
+                      buttonVariants({
+                        variant: cartActive ? "secondary" : "ghost",
+                        className: "h-10 rounded-full px-3 text-sm font-semibold",
+                      })
+                    )}
+                  >
+                    <ShoppingCart className="size-4" aria-hidden="true" />
+                  </Link>
+                ) : null}
                 <Link
                   href={dashboardHref}
                   aria-current={dashboardActive ? "page" : undefined}
@@ -218,6 +240,20 @@ export function SiteHeader() {
                     </p>
                   </div>
                 </div>
+                {cartHref ? (
+                  <Link
+                    href={cartHref}
+                    onClick={closeMenu}
+                    aria-current={cartActive ? "page" : undefined}
+                    className={cn(
+                      buttonVariants({ variant: "outline" }),
+                      "mb-3 h-11 w-full rounded-full font-semibold"
+                    )}
+                  >
+                    <ShoppingCart className="size-4" aria-hidden="true" />
+                    Cart
+                  </Link>
+                ) : null}
                 <div className="grid grid-cols-2 gap-3">
                   <Link
                     href={dashboardHref}

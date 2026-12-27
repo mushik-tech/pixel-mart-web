@@ -15,10 +15,7 @@ interface ExploreProductCardProps {
   product: ExploreProduct
 }
 
-/**
- * Explore grid card. All cards share the same 16:10 thumbnail ratio, title
- * height, and footer alignment so rows stay even across the responsive grid.
- */
+
 export function ExploreProductCard({ product }: ExploreProductCardProps) {
   const discountPercent = getDiscountPercent(
     product.regularPrice,
@@ -35,7 +32,7 @@ export function ExploreProductCard({ product }: ExploreProductCardProps) {
         <Link
           href={productHref}
           aria-label={`View details for ${product.name}`}
-          className="relative block aspect-[16/10] overflow-hidden bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/60"
+          className="relative block aspect-16/10 overflow-hidden bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/60"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -45,7 +42,7 @@ export function ExploreProductCard({ product }: ExploreProductCardProps) {
             decoding="async"
             className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.045]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent opacity-75 transition-opacity duration-300 group-hover:opacity-95" />
+          <div className="absolute inset-0 bg-linear-to-t from-ink/40 via-transparent to-transparent opacity-75 transition-opacity duration-300 group-hover:opacity-95" />
 
           <span className="absolute left-3 top-3 inline-flex max-w-[70%] items-center gap-1.5 truncate rounded-full bg-white/92 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink shadow-sm backdrop-blur">
             {product.assetType ?? product.category.name}
@@ -71,7 +68,7 @@ export function ExploreProductCard({ product }: ExploreProductCardProps) {
             href={productHref}
             className="mt-1.5 block rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <h3 className="line-clamp-2 min-h-[2.65rem] font-display text-[1.05rem] font-semibold leading-[1.25] tracking-[-0.025em] text-card-foreground">
+            <h3 className="line-clamp-2 min-h-[2.65rem] font-display text-[1.05rem] font-semibold leading-tight tracking-tight text-card-foreground">
               {product.name}
             </h3>
           </Link>

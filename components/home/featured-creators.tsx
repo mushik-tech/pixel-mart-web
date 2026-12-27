@@ -1,16 +1,16 @@
-import Image from "next/image"
 import Link from "next/link"
-import { ArrowUpRight, MapPin, Star } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 
 import { SectionHeading } from "@/components/home/section-heading"
 import { HoverLift } from "@/components/motion/hover-lift"
 import { Reveal } from "@/components/motion/reveal"
 import { buttonVariants } from "@/components/ui/button"
+import { resolveAssetUrl } from "@/lib/assets"
 import { cn } from "@/lib/utils"
-import type { HomeCreator } from "@/types/homepage"
+import type { FeaturedCreator } from "@/types/homepage"
 
 interface FeaturedCreatorsProps {
-  creators: HomeCreator[]
+  creators: FeaturedCreator[]
 }
 
 export function FeaturedCreators({ creators }: FeaturedCreatorsProps) {
@@ -43,96 +43,92 @@ export function FeaturedCreators({ creators }: FeaturedCreatorsProps) {
           }
         />
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2 lg:mt-12 xl:grid-cols-4">
-          {creators.map((creator, index) => (
-            <Reveal
-              key={creator._id}
-              delay={Math.min(index * 0.06, 0.24)}
-              className="h-full"
-            >
-              <HoverLift>
-                <article className="flex h-full flex-col rounded-[1.6rem] border border-border/80 bg-card p-6 shadow-[0_18px_40px_-34px_rgba(14,14,17,0.5)] transition-shadow duration-300 hover:shadow-[0_28px_50px_-32px_rgba(14,14,17,0.5)]">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="relative size-[68px] shrink-0 overflow-hidden rounded-[1.35rem] border border-border bg-secondary shadow-sm">
-                      <Image
-                        src={creator.avatarUrl}
-                        alt={`${creator.storeName} profile`}
-                        fill
-                        sizes="68px"
-                        className="object-cover"
-                      />
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/60 px-2.5 py-1 text-[0.65rem] font-medium text-muted-foreground">
-                      <MapPin className="size-3" aria-hidden="true" />
-                      {creator.location}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-5 font-display text-[1.2rem] font-semibold leading-tight tracking-[-0.025em] text-card-foreground">
-                    {creator.storeName}
-                  </h3>
-                  <p className="mt-1 text-xs font-medium text-muted-foreground">
-                    by {creator.ownerName}
-                  </p>
-
-                  <p className="mt-4 text-sm leading-6 text-muted-foreground">
-                    {creator.bio}
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap gap-1.5">
-                    {creator.specialties.map((specialty) => (
-                      <span
-                        key={specialty}
-                        className="rounded-full bg-secondary px-2.5 py-1 text-[0.65rem] font-medium text-muted-foreground"
-                      >
-                        {specialty}
-                      </span>
-                    ))}
-                  </div>
-
-                  <div className="mt-auto pt-6">
-                    <div className="grid grid-cols-2 gap-3 border-t border-border/70 pt-4">
-                      <div>
-                        <p className="font-display text-[1.35rem] font-bold leading-none tracking-[-0.03em] text-card-foreground">
-                          {creator.productCount}
-                        </p>
-                        <p className="mt-1.5 text-[0.68rem] text-muted-foreground">
-                          published products
-                        </p>
+        {creators.length === 0 ? (
+          <p className="mt-10 rounded-[1.4rem] border border-dashed border-border/80 bg-card/60 px-6 py-12 text-center text-sm text-muted-foreground">
+            Featured creators will appear here as sellers publish products.
+          </p>
+        ) : (
+          <div className="mt-10 grid gap-5 md:grid-cols-2 lg:mt-12 xl:grid-cols-4">
+            {creators.map((creator, index) => {
+              const avatarUrl = resolveAssetUrl(creator.avatarUrl)
+              return (
+                <Reveal
+                  key={creator.id}
+                  delay={Math.min(index * 0.06, 0.24)}
+                  className="h-full"
+                >
+                  <HoverLift>
+                    <article className="flex h-full flex-col rounded-[1.6rem] border border-border/80 bg-card p-6 shadow-[0_18px_40px_-34px_rgba(14,14,17,0.5)] transition-shadow duration-300 hover:shadow-[0_28px_50px_-32px_rgba(14,14,17,0.5)]">
+                      <div className="flex items-start gap-4">
+                        {avatarUrl ? (
+                          <span className="relative size-[68px] shrink-0 overflow-hidden rounded-[1.35rem] border border-border bg-secondary shadow-sm">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={avatarUrl}
+                              alt={`${creator.storeName} profile`}
+                              loading="lazy"
+                              decoding="async"
+                              className="size-full object-cover"
+                            />
+                          </span>
+                        ) : (
+                          <span className="grid size-[68px] shrink-0 place-items-center rounded-[1.35rem] border border-border bg-secondary font-display text-2xl font-bold text-muted-foreground">
+                            {creator.storeName.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <h3 className="font-display text-[1.2rem] font-semibold leading-tight tracking-[-0.025em] text-card-foreground">
+                            {creator.storeName}
+                          </h3>
+                          {creator.ownerName ? (
+                            <p className="mt-1 text-xs font-medium text-muted-foreground">
+                              by {creator.ownerName}
+                            </p>
+                          ) : null}
+                        </div>
                       </div>
-                      <div>
-                        <p className="inline-flex items-center gap-1 font-display text-[1.35rem] font-bold leading-none tracking-[-0.03em] text-card-foreground">
-                          <Star
-                            className="size-4 fill-amber-400 text-amber-400"
+
+                      {creator.storeDescription ? (
+                        <p className="mt-4 line-clamp-3 text-sm leading-6 text-muted-foreground">
+                          {creator.storeDescription}
+                        </p>
+                      ) : null}
+
+                      <div className="mt-auto pt-6">
+                        <div className="border-t border-border/70 pt-4">
+                          <p className="font-display text-[1.35rem] font-bold leading-none tracking-[-0.03em] text-card-foreground">
+                            {creator.productCount}
+                          </p>
+                          <p className="mt-1.5 text-[0.68rem] text-muted-foreground">
+                            published{" "}
+                            {creator.productCount === 1 ? "product" : "products"}
+                          </p>
+                        </div>
+
+                        <Link
+                          href={`/explore?search=${encodeURIComponent(creator.storeName)}`}
+                          className={cn(
+                            buttonVariants({
+                              variant: "outline",
+                              className:
+                                "mt-4 h-10 w-full rounded-full border-border/90 text-[0.82rem] font-semibold hover:border-foreground hover:bg-foreground hover:text-background",
+                            })
+                          )}
+                        >
+                          View store
+                          <ArrowUpRight
+                            className="size-3.5"
                             aria-hidden="true"
                           />
-                          {creator.ratingAverage.toFixed(1)}
-                        </p>
-                        <p className="mt-1.5 text-[0.68rem] text-muted-foreground">
-                          average rating
-                        </p>
+                        </Link>
                       </div>
-                    </div>
-
-                    <Link
-                      href={`/explore?creator=${creator.slug}`}
-                      className={cn(
-                        buttonVariants({
-                          variant: "outline",
-                          className:
-                            "mt-4 h-10 w-full rounded-full border-border/90 text-[0.82rem] font-semibold hover:border-foreground hover:bg-foreground hover:text-background",
-                        })
-                      )}
-                    >
-                      View store
-                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                    </Link>
-                  </div>
-                </article>
-              </HoverLift>
-            </Reveal>
-          ))}
-        </div>
+                    </article>
+                  </HoverLift>
+                </Reveal>
+              )
+            })}
+          </div>
+        )}
       </div>
     </section>
   )

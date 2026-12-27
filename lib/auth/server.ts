@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { env } from "@/config/env"
-import { dashboardPathForRole } from "@/lib/auth/roles"
+import { dashboardPathForRole, loginPathForNext } from "@/lib/auth/roles"
 import type { ApiSuccessResponse } from "@/types/api"
 import type { AuthUser, UserRole } from "@/types/auth"
 
@@ -53,6 +53,25 @@ export async function requireServerRole(role: UserRole): Promise<AuthUser> {
   }
 
   if (user.role !== role) {
+    redirect(dashboardPathForRole(user.role))
+  }
+
+  return user
+}
+
+/**
+ * Protects buyer-capable pages (approved Sellers retain buyer capabilities).
+ * Guests are sent to Login with a safe return path; Admins go to their
+ * dashboard because Admin buying is not part of the approved scope.
+ */
+export async function requireServerBuyer(nextPath: string): Promise<AuthUser> {
+  const user = await getServerCurrentUser()
+
+  if (!user) {
+    redirect(loginPathForNext(nextPath))
+  }
+
+  if (user.role !== "buyer" && user.role !== "seller") {
     redirect(dashboardPathForRole(user.role))
   }
 

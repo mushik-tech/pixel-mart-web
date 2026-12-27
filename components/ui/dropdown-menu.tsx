@@ -63,9 +63,9 @@ function DropdownMenuItem({
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "flex min-h-8 w-full cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-foreground outline-none select-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-muted [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex min-h-8 w-full cursor-default items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-foreground outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-muted [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         variant === "destructive" &&
-          "text-destructive data-[highlighted]:bg-destructive/10",
+          "text-destructive data-highlighted:bg-destructive/10",
         className
       )}
       {...props}

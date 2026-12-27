@@ -414,7 +414,7 @@ export function AdminProductsTable() {
                       </div>
                     </TableCell>
                     <TableCell className="px-3 py-4">
-                      <p className="max-w-40 text-sm font-medium break-words text-foreground">
+                      <p className="max-w-40 text-sm font-medium wrap-break-word text-foreground">
                         {product.sellerName}
                       </p>
                       {product.sellerEmail ? (
@@ -447,7 +447,7 @@ export function AdminProductsTable() {
                       </span>
                       {product.status === "rejected" &&
                       product.rejectionReason ? (
-                        <p className="mt-1.5 max-w-40 text-xs leading-4 break-words whitespace-normal text-destructive">
+                        <p className="mt-1.5 max-w-40 text-xs leading-4 wrap-break-word whitespace-normal text-destructive">
                           Reason: {product.rejectionReason}
                         </p>
                       ) : null}
@@ -633,7 +633,7 @@ export function AdminProductsTable() {
                 >
                   Reject product
                 </h2>
-                <p className="mt-2 text-sm break-words text-muted-foreground">
+                <p className="mt-2 text-sm  wrap-break-word text-muted-foreground">
                   Rejecting {rejectTarget.name}. The Seller will see the reason
                   in My Products.
                 </p>
@@ -815,7 +815,7 @@ function AdminProductDetailsDialog({
             </p>
             <h2
               id="admin-product-details-title"
-              className="mt-2 font-display text-2xl font-semibold break-words text-foreground"
+              className="mt-2 font-display text-2xl font-semibold  wrap-break-word text-foreground"
             >
               {product.name}
             </h2>
@@ -945,7 +945,7 @@ function AdminProductDetailsDialog({
             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               Short description
             </h3>
-            <p className="mt-2 text-sm leading-6 break-words whitespace-pre-line text-foreground">
+            <p className="mt-2 text-sm leading-6  wrap-break-word whitespace-pre-line text-foreground">
               {product.shortDescription}
             </p>
           </div>
@@ -953,7 +953,7 @@ function AdminProductDetailsDialog({
             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               Full description
             </h3>
-            <p className="mt-2 text-sm leading-6 break-words whitespace-pre-line text-foreground">
+            <p className="mt-2 text-sm leading-6  wrap-break-word whitespace-pre-line text-foreground">
               {product.fullDescription}
             </p>
           </div>
@@ -1006,7 +1006,7 @@ function Detail({ label, value }: { label: string; value: string }) {
       <dt className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
         {label}
       </dt>
-      <dd className="mt-1 text-sm font-medium break-words text-foreground">
+      <dd className="mt-1 text-sm font-medium  wrap-break-word text-foreground">
         {value}
       </dd>
     </div>

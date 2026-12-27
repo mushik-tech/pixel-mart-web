@@ -1,29 +1,29 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { motion, useReducedMotion } from "motion/react"
 import { ArrowUpRight, Star } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
+import { resolveAssetUrl } from "@/lib/assets"
 import {
   formatBDT,
   formatSalesCount,
   getDiscountPercent,
 } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { HomeProduct } from "@/types/homepage"
+import type { ExploreProduct } from "@/types/explore"
 
 interface ProductCardProps {
-  product: HomeProduct
+  product: ExploreProduct
   /** Optional trending rank (1-based). Shown instead of the asset-type pill. */
   rank?: number
 }
 
 /**
- * Shared product card for Featured and Trending sections. Card fields mirror
- * FR-SITE-08/FR-SITE-10: thumbnail, name, category, price/discount, seller,
- * rating, and a View details action.
+ * Shared product card for Featured and Trending sections. Fields mirror the
+ * public product API: thumbnail, name, category, price/discount price, seller
+ * name, rating, and a View Details link to the public Product Details page.
  */
 export function ProductCard({ product, rank }: ProductCardProps) {
   const shouldReduceMotion = useReducedMotion()
@@ -31,7 +31,10 @@ export function ProductCard({ product, rank }: ProductCardProps) {
     product.regularPrice,
     product.discountPrice
   )
-  const productHref = `/explore/products/${product.slug}`
+  const productHref = `/explore/products/${product.id}`
+  const thumbnailUrl =
+    resolveAssetUrl(product.thumbnailUrl) ?? "/images/products/ui-dashboard.jpg"
+  const avatarUrl = resolveAssetUrl(product.seller.avatarUrl)
 
   return (
     <motion.article
@@ -45,23 +48,24 @@ export function ProductCard({ product, rank }: ProductCardProps) {
           aria-label={`View details for ${product.name}`}
           className="relative block aspect-[16/10] overflow-hidden bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/60"
         >
-          <Image
-            src={product.thumbnailUrl}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={thumbnailUrl}
             alt={product.name}
-            fill
-            sizes="(min-width: 1024px) 31vw, (min-width: 640px) 48vw, 92vw"
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.045]"
+            loading="lazy"
+            decoding="async"
+            className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.045]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent opacity-75 transition-opacity duration-300 group-hover:opacity-95" />
 
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink shadow-sm backdrop-blur">
+          <span className="absolute left-3 top-3 inline-flex max-w-[70%] items-center gap-1.5 truncate rounded-full bg-white/92 px-2.5 py-1 text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-ink shadow-sm backdrop-blur">
             {rank ? (
               <>
                 <span className="text-violet">#{rank}</span>
                 Trending
               </>
             ) : (
-              product.assetType
+              product.assetType ?? product.category.name
             )}
           </span>
 
@@ -77,7 +81,7 @@ export function ProductCard({ product, rank }: ProductCardProps) {
         </Link>
 
         <div className="flex flex-1 flex-col p-4">
-          <p className="text-[0.64rem] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
+          <p className="truncate text-[0.64rem] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
             {product.category.name}
           </p>
 
@@ -91,15 +95,22 @@ export function ProductCard({ product, rank }: ProductCardProps) {
           </Link>
 
           <div className="mt-2.5 flex items-center gap-2">
-            <span className="relative size-5 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
-              <Image
-                src={product.seller.avatarUrl}
-                alt=""
-                fill
-                sizes="20px"
-                className="object-cover"
-              />
-            </span>
+            {avatarUrl ? (
+              <span className="relative size-5 shrink-0 overflow-hidden rounded-full border border-border bg-secondary">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="size-full object-cover"
+                />
+              </span>
+            ) : (
+              <span className="grid size-5 shrink-0 place-items-center rounded-full border border-border bg-secondary text-[0.6rem] font-bold text-muted-foreground">
+                {product.seller.storeName.charAt(0).toUpperCase()}
+              </span>
+            )}
             <span className="truncate text-[0.78rem] font-medium text-card-foreground/80">
               {product.seller.storeName}
             </span>
@@ -145,7 +156,7 @@ export function ProductCard({ product, rank }: ProductCardProps) {
                   })
                 )}
               >
-                View details
+                View Details
                 <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>
             </div>

@@ -46,3 +46,9 @@ export function safeNextPath(value: string | null | undefined): string | null {
 
   return path
 }
+
+/** Builds a Login link that returns to a safe internal destination. */
+export function loginPathForNext(nextPath?: string | null): string {
+  const safePath = safeNextPath(nextPath)
+  return safePath ? `/login?next=${encodeURIComponent(safePath)}` : "/login"
+}

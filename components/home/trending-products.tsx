@@ -6,10 +6,10 @@ import { SectionHeading } from "@/components/home/section-heading"
 import { Reveal } from "@/components/motion/reveal"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { HomeProduct } from "@/types/homepage"
+import type { ExploreProduct } from "@/types/explore"
 
 interface TrendingProductsProps {
-  products: HomeProduct[]
+  products: ExploreProduct[]
 }
 
 export function TrendingProducts({ products }: TrendingProductsProps) {
@@ -39,7 +39,7 @@ export function TrendingProducts({ products }: TrendingProductsProps) {
           description="The assets buyers are picking up most, ranked by verified sales — a quick snapshot of what the community is loving."
           action={
             <Link
-              href="/explore?sort=popular"
+              href="/explore?sort=best_selling"
               className={cn(
                 buttonVariants({
                   variant: "inverse",
@@ -53,17 +53,23 @@ export function TrendingProducts({ products }: TrendingProductsProps) {
           }
         />
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:mt-12 xl:grid-cols-4">
-          {products.map((product, index) => (
-            <Reveal
-              key={product._id}
-              delay={Math.min(index * 0.07, 0.28)}
-              className="h-full"
-            >
-              <ProductCard product={product} rank={index + 1} />
-            </Reveal>
-          ))}
-        </div>
+        {products.length === 0 ? (
+          <p className="mt-10 rounded-[1.4rem] border border-dashed border-white/20 bg-white/5 px-6 py-12 text-center text-sm text-white/70">
+            Trending products will appear here once buyers start purchasing.
+          </p>
+        ) : (
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:mt-12 xl:grid-cols-4">
+            {products.map((product, index) => (
+              <Reveal
+                key={product.id}
+                delay={Math.min(index * 0.07, 0.28)}
+                className="h-full"
+              >
+                <ProductCard product={product} rank={index + 1} />
+              </Reveal>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   )

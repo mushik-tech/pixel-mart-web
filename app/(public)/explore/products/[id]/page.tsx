@@ -11,9 +11,11 @@ import {
   Tag,
 } from "lucide-react"
 
+import { ProductPurchaseActions } from "@/components/explore/product-purchase-actions"
 import { buttonVariants } from "@/components/ui/button"
 import { fetchServerApi } from "@/lib/api/server"
 import { resolveAssetUrl } from "@/lib/assets"
+import { getServerCurrentUser } from "@/lib/auth/server"
 import {
   formatBDT,
   formatSalesCount,
@@ -98,6 +100,7 @@ export default async function ProductDetailPage({
     )
   }
 
+  const viewer = await getServerCurrentUser()
   const thumbnailUrl =
     resolveAssetUrl(product.thumbnailUrl) ?? "/images/products/ui-dashboard.jpg"
   const previewUrls = product.previewImageUrls
@@ -126,7 +129,7 @@ export default async function ProductDetailPage({
         <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:gap-10">
           <div>
             <div className="overflow-hidden rounded-[1.75rem] border border-border/80 bg-secondary shadow-[0_24px_55px_-38px_rgba(14,14,17,0.65)]">
-              <div className="aspect-[16/10]">
+              <div className="aspect-16/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={thumbnailUrl}
@@ -141,7 +144,7 @@ export default async function ProductDetailPage({
                 {previewUrls.map((url) => (
                   <div
                     key={url}
-                    className="aspect-[16/10] overflow-hidden rounded-2xl border border-border/80 bg-secondary"
+                    className="aspect-16/10 overflow-hidden rounded-2xl border border-border/80 bg-secondary"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
@@ -249,6 +252,12 @@ export default async function ProductDetailPage({
                 One-time payment in BDT (৳)
               </p>
             </div>
+
+            <ProductPurchaseActions
+              productId={product.id}
+              productName={product.name}
+              viewerRole={viewer?.role ?? null}
+            />
 
             <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-2xl border border-border/80 bg-card p-3.5">

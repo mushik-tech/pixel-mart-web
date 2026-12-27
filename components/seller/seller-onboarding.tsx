@@ -732,7 +732,7 @@ function Detail({ label, value }: { label: string; value: string }) {
       <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </dt>
-      <dd className="mt-1 text-sm font-medium break-words whitespace-pre-line text-foreground">
+      <dd className="mt-1 text-sm font-medium  wrap-break-word whitespace-pre-line text-foreground">
         {value}
       </dd>
     </div>
