@@ -12,17 +12,21 @@ import { cn } from "@/lib/utils"
 interface LogoutButtonProps {
   className?: string
   variant?: "ghost" | "outline"
+  /** Optional side effect, such as closing a menu, when logout starts. */
+  onClick?: () => void
 }
 
 /** Calls Better Auth sign-out, clears the session, and returns to Home. */
 export function LogoutButton({
   className,
   variant = "ghost",
+  onClick,
 }: LogoutButtonProps) {
   const router = useRouter()
   const [pending, setPending] = useState(false)
 
   async function handleLogout() {
+    onClick?.()
     setPending(true)
 
     try {

@@ -8,7 +8,16 @@ import { LayoutDashboard, Menu, ShoppingCart, X } from "lucide-react"
 import { LogoutButton } from "@/components/auth/logout-button"
 import { Logo } from "@/components/brand/logo"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import { authClient } from "@/lib/auth/client"
 import {
   dashboardPathForRole,
@@ -23,6 +32,12 @@ const navItems = [
   { href: "/become-a-seller", label: "Become a Seller" },
 ] as const
 
+const roleLabels = {
+  buyer: "Buyer",
+  seller: "Seller",
+  admin: "Admin",
+} as const
+
 function getInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
 
@@ -36,14 +51,11 @@ function getInitials(name: string) {
     .join("")
 }
 
-/**
- * Public header with role-aware navigation: guests see Log in / Register,
- * authenticated users see their Dashboard link and Log out.
- */
 export function SiteHeader() {
   const pathname = usePathname()
   const { data: session } = authClient.useSession()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
 
   const isActiveAccount =
     session?.user &&
@@ -52,6 +64,7 @@ export function SiteHeader() {
     ? {
         name: session.user.name,
         email: session.user.email,
+        image: session.user.image ?? null,
         role: normalizeRole(session.user.role),
       }
     : null
@@ -79,9 +92,13 @@ export function SiteHeader() {
     setMobileMenuOpen(false)
   }
 
+  function closeAccountMenu() {
+    setAccountMenuOpen(false)
+  }
+
   return (
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8 lg:px-10">
         <Logo />
 
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
@@ -110,14 +127,70 @@ export function SiteHeader() {
           <div className="hidden items-center gap-1.5 lg:flex">
             {user && dashboardHref ? (
               <>
-                <div className="mr-1 flex items-center gap-2 pl-1">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-violet/15 text-xs font-bold text-violet">
-                    {initials}
-                  </span>
-                  <span className="max-w-[9rem] truncate text-sm font-medium text-foreground">
-                    {user.name}
-                  </span>
-                </div>
+                <Popover open={accountMenuOpen} onOpenChange={setAccountMenuOpen}>
+                  <PopoverTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label={`Open account menu for ${user.name}`}
+                        title="Account menu"
+                        className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                      />
+                    }
+                  >
+                    <Avatar className="size-10">
+                      {user.image ? (
+                        <AvatarImage src={user.image} alt="" />
+                      ) : null}
+                      <AvatarFallback className="bg-violet/15 text-xs font-bold text-violet">
+                        {initials}
+                      </AvatarFallback>
+                    </Avatar>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="p-3">
+                    <PopoverHeader className="flex-row items-center gap-3 border-b border-border/70 pb-3">
+                      <span
+                        aria-hidden="true"
+                        className="grid size-9 shrink-0 place-items-center rounded-full bg-violet/15 text-xs font-bold text-violet"
+                      >
+                        {initials}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <PopoverTitle className="truncate text-sm font-semibold text-foreground">
+                          {user.name}
+                        </PopoverTitle>
+                        <PopoverDescription className="truncate text-xs text-muted-foreground">
+                          {user.email}
+                        </PopoverDescription>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                        {roleLabels[user.role]}
+                      </span>
+                    </PopoverHeader>
+                    <div className="grid gap-1">
+                      <Link
+                        href={dashboardHref}
+                        onClick={closeAccountMenu}
+                        aria-current={dashboardActive ? "page" : undefined}
+                        className={cn(
+                          buttonVariants({
+                            variant: dashboardActive ? "secondary" : "ghost",
+                            className:
+                              "h-10 w-full justify-start rounded-xl px-3 font-semibold",
+                          })
+                        )}
+                      >
+                        <LayoutDashboard className="size-4" aria-hidden="true" />
+                        Dashboard
+                      </Link>
+                      <LogoutButton
+                        onClick={closeAccountMenu}
+                        className="h-10 w-full justify-start rounded-xl px-3 font-semibold"
+                      />
+                    </div>
+                  </PopoverContent>
+                </Popover>
+
                 {cartHref ? (
                   <Link
                     href={cartHref}
@@ -127,28 +200,14 @@ export function SiteHeader() {
                     className={cn(
                       buttonVariants({
                         variant: cartActive ? "secondary" : "ghost",
-                        className: "h-10 rounded-full px-3 text-sm font-semibold",
+                        size: "icon",
+                        className: "size-10 rounded-full",
                       })
                     )}
                   >
                     <ShoppingCart className="size-4" aria-hidden="true" />
                   </Link>
                 ) : null}
-                <Link
-                  href={dashboardHref}
-                  aria-current={dashboardActive ? "page" : undefined}
-                  className={cn(
-                    buttonVariants({
-                      variant: dashboardActive ? "secondary" : "ghost",
-                      className:
-                        "h-10 rounded-full px-4 text-sm font-semibold",
-                    })
-                  )}
-                >
-                  <LayoutDashboard className="size-4" aria-hidden="true" />
-                  Dashboard
-                </Link>
-                <LogoutButton />
               </>
             ) : (
               <>
@@ -167,8 +226,7 @@ export function SiteHeader() {
                   href="/register"
                   className={cn(
                     buttonVariants({
-                      className:
-                        "h-10 rounded-full px-5 text-sm font-semibold",
+                      className: "h-10 rounded-full px-5 text-sm font-semibold",
                     })
                   )}
                 >
@@ -186,7 +244,7 @@ export function SiteHeader() {
             aria-expanded={mobileMenuOpen}
             aria-controls="mobile-navigation"
             onClick={() => setMobileMenuOpen((open) => !open)}
-            className="grid size-10 place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 lg:hidden"
+            className="grid size-10 place-items-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:hidden"
           >
             {mobileMenuOpen ? (
               <X className="size-5" aria-hidden="true" />
@@ -200,9 +258,9 @@ export function SiteHeader() {
       {mobileMenuOpen ? (
         <div
           id="mobile-navigation"
-          className="border-t border-border/70 bg-background px-5 pb-6 pt-3 sm:px-8 lg:hidden"
+          className="border-t border-border/70 bg-background px-5 pt-3 pb-6 sm:px-8 lg:hidden"
         >
-          <nav aria-label="Mobile" className="flex flex-col gap-1">
+          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {navItems.map((item) => {
               const active = isActive(item.href)
 
@@ -229,10 +287,13 @@ export function SiteHeader() {
             {user && dashboardHref ? (
               <div className="space-y-3">
                 <div className="flex items-center gap-3 rounded-2xl bg-secondary/60 px-4 py-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-violet/15 text-xs font-bold text-violet">
+                  <span
+                    aria-hidden="true"
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-violet/15 text-xs font-bold text-violet"
+                  >
                     {initials}
                   </span>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-foreground">
                       {user.name}
                     </p>
@@ -240,6 +301,9 @@ export function SiteHeader() {
                       {user.email}
                     </p>
                   </div>
+                  <span className="shrink-0 rounded-full bg-background px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    {roleLabels[user.role]}
+                  </span>
                 </div>
                 {cartHref ? (
                   <Link
@@ -247,8 +311,10 @@ export function SiteHeader() {
                     onClick={closeMenu}
                     aria-current={cartActive ? "page" : undefined}
                     className={cn(
-                      buttonVariants({ variant: "outline" }),
-                      "mb-3 h-11 w-full rounded-full font-semibold"
+                      buttonVariants({
+                        variant: cartActive ? "secondary" : "outline",
+                        className: "h-11 w-full rounded-full font-semibold",
+                      })
                     )}
                   >
                     <ShoppingCart className="size-4" aria-hidden="true" />
@@ -259,6 +325,7 @@ export function SiteHeader() {
                   <Link
                     href={dashboardHref}
                     onClick={closeMenu}
+                    aria-current={dashboardActive ? "page" : undefined}
                     className={cn(
                       buttonVariants({
                         className: "h-11 rounded-full font-semibold",
@@ -270,6 +337,7 @@ export function SiteHeader() {
                   </Link>
                   <LogoutButton
                     variant="outline"
+                    onClick={closeMenu}
                     className="h-11 w-full rounded-full font-semibold"
                   />
                 </div>
