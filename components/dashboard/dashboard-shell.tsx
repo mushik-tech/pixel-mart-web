@@ -67,7 +67,11 @@ const roleNav: Record<
     items: [
       { href: "/dashboard/admin", label: "Overview", icon: LayoutDashboard },
       { href: "/dashboard/admin/users", label: "Users", icon: Users },
-      { href: "/dashboard/admin/sellers", label: "Sellers", icon: Store },
+      {
+        href: "/dashboard/admin/sellers",
+        label: "Seller applications",
+        icon: Store,
+      },
       { href: "/dashboard/admin/products", label: "Products", icon: Package },
       { href: "/dashboard/admin/orders", label: "Orders", icon: Receipt },
       {

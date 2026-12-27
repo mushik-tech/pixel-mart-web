@@ -1,11 +1,5 @@
-import { DashboardPlaceholder } from "@/components/dashboard/dashboard-placeholder"
+import { AdminSellerApplicationsTable } from "@/components/dashboard/admin-seller-applications-table"
 
 export default function AdminSellersPage() {
-  return (
-    <DashboardPlaceholder
-      eyebrow="Admin dashboard"
-      title="Sellers"
-      description="Review seller applications and manage seller accounts."
-    />
-  )
+  return <AdminSellerApplicationsTable />
 }

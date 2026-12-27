@@ -1,11 +1,5 @@
-import { DashboardPlaceholder } from "@/components/dashboard/dashboard-placeholder"
+import { AdminProductsTable } from "@/components/dashboard/admin-products-table"
 
 export default function AdminProductsPage() {
-  return (
-    <DashboardPlaceholder
-      eyebrow="Admin dashboard"
-      title="Products"
-      description="Review and moderate product listings."
-    />
-  )
+  return <AdminProductsTable />
 }
