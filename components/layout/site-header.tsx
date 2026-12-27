@@ -58,7 +58,8 @@ export function SiteHeader() {
 
   const dashboardHref = user ? dashboardPathForRole(user.role) : null
   const dashboardActive = pathname.startsWith("/dashboard")
-  const cartHref = user && (user.role === "buyer" || user.role === "seller") ? "/cart" : null
+  const cartHref =
+    user && (user.role === "buyer" || user.role === "seller") ? "/cart" : null
   const cartActive =
     pathname === "/cart" ||
     pathname.startsWith("/cart/") ||
