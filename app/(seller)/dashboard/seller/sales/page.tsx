@@ -1,11 +1,13 @@
-import { DashboardPlaceholder } from "@/components/dashboard/dashboard-placeholder"
+import type { Metadata } from "next"
+
+import { SellerSalesTable } from "@/components/dashboard/seller-sales-table"
+
+export const metadata: Metadata = {
+  title: "Sales",
+  description:
+    "View sales of your products from successfully paid orders, including gross sale, commission, and net earnings.",
+}
 
 export default function SellerSalesPage() {
-  return (
-    <DashboardPlaceholder
-      eyebrow="Seller dashboard"
-      title="Sales"
-      description="Track your sales history, gross sales, commission, and net earnings."
-    />
-  )
+  return <SellerSalesTable />
 }

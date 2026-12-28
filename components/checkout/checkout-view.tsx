@@ -24,6 +24,7 @@ import type {
   CheckoutSummaryEnvelope,
   OrderSummary,
 } from "@/types/checkout"
+import type { InitiatePaymentEnvelope } from "@/types/payments"
 
 interface CheckoutViewProps {
   /** When set, shows a direct Buy Now summary for this product only. */
@@ -35,6 +36,8 @@ export function CheckoutView({ productId }: CheckoutViewProps) {
   const [summary, setSummary] = useState<OrderSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [paying, setPaying] = useState(false)
+  const [paymentError, setPaymentError] = useState<string | null>(null)
 
   const nextPath = productId
     ? `/checkout?productId=${encodeURIComponent(productId)}`
@@ -79,6 +82,38 @@ export function CheckoutView({ productId }: CheckoutViewProps) {
     setLoading(true)
     setLoadError(null)
     void loadSummary()
+  }
+
+  async function handleProceedToPayment() {
+    if (!summary || summary.items.length === 0 || paying) {
+      return
+    }
+
+    setPaying(true)
+    setPaymentError(null)
+
+    try {
+      const response = await apiFetch<InitiatePaymentEnvelope>(
+        "/api/payments/initiate",
+        {
+          method: "POST",
+          body: productId ? { productId } : {},
+        }
+      )
+      window.location.assign(response.data.paymentUrl)
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        router.replace(loginPathForNext(nextPath))
+        return
+      }
+
+      setPaymentError(
+        error instanceof Error
+          ? error.message
+          : "Unable to start payment. Please try again."
+      )
+      setPaying(false)
+    }
   }
 
   return (
@@ -250,7 +285,7 @@ export function CheckoutView({ productId }: CheckoutViewProps) {
                           href={`/explore/products/${item.productId}`}
                           className="mt-1 block rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
-                          <h3 className="font-display text-lg font-semibold leading-snug tracking-[-0.025em] text-card-foreground">
+                          <h3 className="font-display text-lg font-semibold leading-snug tracking-tight text-card-foreground">
                             {item.name}
                           </h3>
                         </Link>
@@ -304,7 +339,7 @@ export function CheckoutView({ productId }: CheckoutViewProps) {
             </div>
 
             <aside className="h-fit rounded-[1.5rem] border border-border/80 bg-card p-5 shadow-[0_18px_40px_-34px_rgba(14,14,17,0.5)] lg:sticky lg:top-24">
-              <h2 className="font-display text-lg font-semibold tracking-[-0.025em] text-card-foreground">
+              <h2 className="font-display text-lg font-semibold tracking-tight text-card-foreground">
                 Order summary
               </h2>
 
@@ -339,15 +374,29 @@ export function CheckoutView({ productId }: CheckoutViewProps) {
 
               <Button
                 type="button"
-                disabled
+                onClick={() => void handleProceedToPayment()}
+                disabled={paying}
                 className="mt-5 h-11 w-full rounded-full text-sm font-semibold"
               >
-                <CreditCard className="size-4" aria-hidden="true" />
-                Proceed to Payment
+                {paying ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <CreditCard className="size-4" aria-hidden="true" />
+                )}
+                {paying ? "Redirecting to SSLCOMMERZ…" : "Proceed to Payment"}
               </Button>
+              {paymentError ? (
+                <p
+                  role="alert"
+                  className="mt-2 text-center text-xs leading-5 text-destructive"
+                >
+                  {paymentError}
+                </p>
+              ) : null}
               <p className="mt-2 text-center text-[0.72rem] leading-5 text-muted-foreground">
-                Payment is not connected yet. This flow stops at the
-                pre-payment order summary.
+                You will be redirected to SSLCOMMERZ to pay{" "}
+                {formatBDT(summary.totalAmount)} in BDT. Orders are marked paid
+                only after server-side payment verification.
               </p>
 
               <div className="mt-4 border-t border-border/70 pt-4 text-center">
